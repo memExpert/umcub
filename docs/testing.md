@@ -86,12 +86,11 @@ with the same hash, version and board type).
 Every transport of a bench, end to end: `tests/hw/bench_matrix.py --rs485 <port> --node N=TREE:ELF:TRANSPORTS ...`
 (or `--console <port>` on a bench without an RS485 bus) signs the example application of each node with its own
 version, uploads it through each transport of the node (RS485 link, CAN, USB CDC, USB DFU, Ethernet), resets the
-node, reads on the application's console which version runs and through which transport the last update came (the
-examples built with `-DAPP_NODE_ADDR=none`; the Blue Pill example's console follows the bootloader's UART and drives
-its DE pin), and sends the application back to the bootloader (`b`): the bootloader then has to answer `cmd i` on the
-RS485 bus (a node on it) or through the transport just used (after USB DFU without the bus: its DFU interface coming
-back). A SECURE transport (e.g. CAN SECURE) gets the keys named in the tree's `umcub_config.json`. No debug probe
-involved; one DFU device at a time on the PC.
+node and reads the running version and last update transport from the application's console. Build the examples with
+`-DAPP_NODE_ADDR=none` to preserve the node address. The Blue Pill and Black Pill consoles use the bootloader's UART
+and DE settings. The test sends `b` to return to the bootloader, then checks `cmd i` over RS485 or the transport just
+used. After USB DFU without RS485, the test checks that the DFU interface reappears. A SECURE transport (e.g. CAN SECURE)
+gets the keys named in the tree's `umcub_config.json`. No debug probe is needed. Connect one DFU device at a time.
 
 Hardware tests: `tests/hw/powerfail_test.py` resets the MCU in the middle of the K-th flash operation (build with
 `tests/configs/feature/fault_inject.conf`: `UMCUB_CFG_TEST_FAULT_INJECT`, test only) and checks that an interrupted

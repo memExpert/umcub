@@ -224,9 +224,12 @@ STM32F411CEU6, 25 MHz crystal, SMP over USART1 (PA9 TX, PA10 RX), overwrite mode
 spanning sectors of different sizes does not work with upgrades, see "Slots" above. Recovery by KEY (PA0) held during
 reset, LED PC13. A slot is one sector, so SMP upload erases it on the first chunk (about 2 s); the CPU stalls meanwhile, so a watchdog (`UMCUB_CFG_WATCHDOG_MS`) needs at
 least 3 s (LSI 17..47 kHz). RS485 through a MAX485 (RO PA10, DI PA9, DE and /RE on PA8): fragment
-`boards/blackpill_f411ce/variants/rs485.conf`; SMP and log on USART2 instead (PA2 TX, PA3 RX, e.g. a USB-UART adapter, with
-USART1 left to the application): `boards/blackpill_f411ce/variants/usart2.conf`. Example application: [`examples/blackpill_app`](../examples/blackpill_app)
-(drives PA8 as DE while sending, so it also talks over RS485):
+`boards/blackpill_f411ce/variants/rs485.conf`; SMP and log on USART2 instead (PA2 TX, PA3 RX, e.g. a USB-UART adapter):
+`boards/blackpill_f411ce/variants/usart2.conf`. The console in [`examples/blackpill_app`](../examples/blackpill_app)
+uses the bootloader's UART instance, pins, baud rate and RS485 DE pin and polarity. With the bootloader's UART
+disabled, the example uses USART1 on PA9/PA10 at 115200 baud. The console uses 16× oversampling at the application's
+25 MHz peripheral clock, giving a maximum of 1.56 Mbaud (1 Mbaud on the 16 MHz HSI fallback).
+These commands build and upload the default example.
 
 ```sh
 cmake --preset blackpill && cmake --build --preset blackpill --target flash

@@ -18,7 +18,8 @@ add_executable(blackpill_app
   ../common/umcub_example.c
   ${ST}/Source/Templates/gcc/startup_stm32f411xe.s
   ${ST}/Source/Templates/system_stm32f4xx.c)
-target_include_directories(blackpill_app PRIVATE ../common ${ST}/Include ${UMCUB_ROOT}/third_party/cmsis_core/Include)
+target_include_directories(blackpill_app PRIVATE ../common ${ST}/Include ${UMCUB_ROOT}/third_party/cmsis_core/Include
+  ${UMCUB_CONFIG_INCLUDES})
 target_compile_definitions(blackpill_app PRIVATE STM32F411xE APP_VERSION_STR="${APP_VERSION}" $<$<NOT:$<STREQUAL:${APP_NODE_ADDR},none>>:APP_NODE_ADDR=${APP_NODE_ADDR}>)
 target_compile_options(blackpill_app PRIVATE ${UMCUB_CPU_FLAGS_HARD} -Os -g -Wall -Wextra
   -ffunction-sections -fdata-sections $<$<COMPILE_LANGUAGE:ASM>:-x assembler-with-cpp>)

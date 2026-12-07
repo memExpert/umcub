@@ -58,7 +58,7 @@ F103 one) - round them up to that part's sector layout and check the real size a
 |---|---:|---:|---:|---:|---:|---:|---:|
 | STM32H7 (128 KiB sectors) | 23.0 K → 128 K | 26.1 K → 128 K | 35.9 K → 128 K | 27.7 K → 128 K | 29.0 K → 128 K | 31.0 K → 128 K | 53.5 K → 128 K |
 | STM32F4 (16, 16, 16, 16, 64, 128 KiB ...) | 17.2 K → 32 K | 20.2 K → 32 K | 29.9 K → 32 K | — | — | 25.1 K → 32 K | 39.5 K → 48 K |
-| STM32F1 (1 KiB pages; 2 KiB on high-density parts) | 16.5 K → 17 K | 19.5 K → 20 K | 28.0 K → 29 K | 20.9 K → 22 K | — | 24.3 K → 25 K | 37.6 K → 38 K |
+| STM32F1 (1 KiB pages; 2 KiB on high-density parts) | 16.5 K → 17 K | 19.5 K → 20 K | 28.0 K → 29 K | 20.9 K → 22 K | — | 24.4 K → 25 K | 37.6 K → 38 K |
 | STM32G4 (2 KiB pages; 4 KiB in single-bank mode) | 17.7 K → 18 K | 20.7 K → 22 K | — | 22.4 K → 24 K | — | 25.6 K → 26 K | 29.5 K → 30 K |
 
 | with LTO | STM32H755 CM7 (2 images, SINGLE_BOOT) | STM32H755 CM4 (PER_CORE) | STM32H743 / H753 (single core) | STM32F103 (Blue Pill, overwrite) | STM32F411 (Black Pill, overwrite) | STM32G474 (NUCLEO-G474RE, overwrite) |
