@@ -4,15 +4,14 @@
 
 - [ ] **CAN-FD on a bus** — 64-byte frames, data bit rate switch. Needs a CAN-FD transceiver on PD0/PD1 (classic CAN
   with ISO-TP + SMP is verified on a real bus).
-- [ ] **Applications built without CMake** (docs/application.md) in real STM32CubeIDE and Keil MDK projects: post-build
-  signing, debug download of the signed image. So far verified: `umcub_app_all.c` compiles
-  with the documented include list (GCC, clang); `umcub image sign` gives the same image as CMake (header, payload,
-  hash) from ELF and HEX; a tool-signed image boots on the board; the bootloader builds (F1, H7) with only the GCC
-  inside STM32CubeIDE 2.2 (`UMCUB_TOOLCHAIN_PREFIX`). VS Code (CMake Tools, presets, the build matrix in the Testing
-  view) works.
 - [ ] CAN board driver and board transport with a real external controller (e.g. MCP2518FD, W5500). So far: build
   matrix (`tests/boards/custom_drivers`) and host test `umcub_host_board`; the Ethernet board driver is verified
   (ENC28J60 on the Black Pill).
+
+## Applications built without CMake
+
+- [ ] **Keil MDK project** (docs/application.md): build the application in the real IDE, sign in a post-build step,
+  and debug the signed image with symbols from the application ELF / AXF.
 
 ## Known limitations / ideas
 

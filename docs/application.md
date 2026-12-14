@@ -156,6 +156,62 @@ header) and stays in recovery mode. Download the signed `.hex` instead and take 
 then goes reset → bootloader → application, and breakpoints in the application work as usual. Updates through the
 bootloader (`smpmgr`, `mcumgr`, `dfu-util`, CAN, UDP) use `<name>.signed.bin`.
 
+### STM32CubeIDE managed projects
+
+Verified on a Black Pill STM32F411CE with STM32CubeIDE 2.2 on Linux: a clean CDT managed build of
+`examples/blackpill_app` (GNU Tools for STM32 14.3.rel1), signing in the project's post-build step, and an
+actual CubeIDE debug launch using ST-LINK GDB Server. No CMake build is involved. `imgtool verify` accepts
+both signed outputs, and the HEX data matches the signed BIN within the primary slot.
+
+For the Black Pill STM32F411CE project:
+
+- Link the current `examples/blackpill_app/main.c`, `examples/common/umcub_example.c`,
+  `lib/umcub_app/umcub_app_all.c`, and the F4 CMSIS `startup_stm32f411xe.s` and `system_stm32f4xx.c`.
+  Do not also compile the project's generated `main.c`, startup or system file.
+- Use the library include paths above, `examples/common`, and the F4 CMSIS / LL headers. Define `STM32F411xE`
+  and `APP_VERSION_STR="1.2.3"` in the compiler's **Preprocessor** settings (literal quotes, no backslashes).
+  Keep that version equal to the signing version. Leave `APP_NODE_ADDR` undefined to preserve a provisioned
+  address; the example takes the UART and RS485 DE settings from the bootloader configuration.
+- Use Cortex-M4, `fpv4-sp-d16`, hard-float, `-Og -g3`, function/data sections and linker garbage collection.
+  The example supplies `_init` / `_fini`, so link with `-nostartfiles`, `--specs=nano.specs` and
+  `--specs=nosys.specs`. Include the generated slot MEMORY fragment as described above; the repository's
+  `port/stm32f4/ld/app_cm4_sections.ld` supplies the remaining sections (also add `port/arch/cortexm` to `-L`).
+- In **Properties → C/C++ Build → Settings → Build Steps → Post-build steps**, use the same Python environment
+  as the host tool and the installed bootloader's generated configuration:
+
+  ```sh
+  "<python>" "<umcub>/tools/host/umcub" image sign --board "<config-dir>" --image 0 --version 1.2.3 "${BuildArtifactFileName}"
+  ```
+
+  The command runs in the build output directory and produces `blackpill_app.signed.bin` and
+  `blackpill_app.signed.hex`. Keep the unsigned ELF for symbols, not for download.
+
+A clean headless import/build uses the same managed builder; keep Eclipse's writable directories separate from
+the IDE installation:
+
+```sh
+"<cubeide>/headless-build.sh" -configuration "<scratch>/configuration" \
+  -data "<scratch>/workspace" -user "<scratch>/user" \
+  -import "<project-dir>" -cleanBuild blackpill_app/Debug
+```
+
+Check the build log for both compilation/linking and the post-build `image sign` command, then verify the signed
+outputs with `imgtool verify -k <signing-key> <file>`. Check the vector address in the map against
+`umcub image info --board <config-dir>` and all HEX data addresses against the primary slot. Import alone, or a
+zero process exit status with no matching build configuration, does not prove a build.
+
+For debug setup, keep the ELF entry in **Startup → Load Image and Symbols** for symbols only and add the signed
+HEX for download only. Enable download verification; do not mass erase or override PC with the application's
+entry point. After downloading, do a system reset (`monitor reset` with ST-LINK GDB Server, not OpenOCD's
+`monitor reset halt`); execution must start in the bootloader. Disable the default stop at `main()` and set a
+hardware breakpoint on the first statement in `ex_run()` after UART and RS485 DE initialization, before the
+application starts transmitting. At that stop, the transceiver is in receive mode.
+
+The CubeIDE launch downloaded and verified the signed HEX and stopped at that source line using ELF symbols
+after the bootloader handed off to the application. After resuming, `i` reported the new application version over
+RS485 and `b` returned to recovery. USB CDC reported the new primary image confirmed and the secondary slot
+empty; flash outside the primary slot was unchanged.
+
 **Dual-core H745/H755 with CubeMX dual-core projects.** Each core's project signs its own image. With `SINGLE_BOOT`
 that is `--core cm7 --image 0` for the CM7 and `--core cm4 --image 1` for the CM4. Program the option bytes with
 `tools/hw/h755_option_bytes.py`, not the CubeMX defaults. The bootloader starts the CM4 application first, then jumps
