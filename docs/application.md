@@ -74,7 +74,10 @@ after the build and flashing the signed image.
 
 **1. Where to link the application.** The directory has `umcub_app_img<n>_slot<m>.ld`, the slot's `MEMORY` block with
 CubeMX's region names (H7 CM7: `FLASH`, `DTCMRAM`, `RAM_D1`, `RAM_D2`, `RAM_D3`, `ITCMRAM`; otherwise `FLASH`, `RAM`),
-the handoff area left out. Replace the `MEMORY { ... }` block of the project's linker script (`STM32xxxx_FLASH.ld`) with
+the handoff area left out. On STM32H742, `RAM_D1` is 384 KiB, and the two non-contiguous D2 banks are `RAM_D2`
+(SRAM1, 32 KiB) and `RAM_D2_SRAM2` (SRAM2, 16 KiB). Place sections in either bank explicitly; they cannot span
+both. STM32H743 keeps its 512 KiB `RAM_D1` and contiguous 288 KiB `RAM_D2`.
+Replace the `MEMORY { ... }` block of the project's linker script (`STM32xxxx_FLASH.ld`) with
 
 ```
 INCLUDE umcub_app_img0_slot0.ld

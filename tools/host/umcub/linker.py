@@ -25,10 +25,18 @@ def _ram(cfg, core):
     if cfg.family == "stm32h7":
         if core == "cm4":
             return [("RAM", 0x10000000, 288 * KB, "D2 SRAM1-3 (CM4 alias)")]
+        if cfg.mcu == "STM32H742xx":
+            # DS12110, Table 7: SRAM1 and SRAM2 are disjoint; no SRAM3.
+            axi_kb = 384
+            d2 = [("RAM_D2", 0x30000000, 32 * KB, "SRAM1"),
+                  ("RAM_D2_SRAM2", 0x30020000, 16 * KB, "SRAM2")]
+        else:
+            axi_kb = 512
+            d2 = [("RAM_D2", 0x30000000, 288 * KB, "")]
         # 0x3800FE00..: the handoff areas of both cores (dual-core parts), kept over reset
         return [("DTCMRAM", 0x20000000, 128 * KB, ""),
-                ("RAM_D1", 0x24000000, 512 * KB, "AXI SRAM"),
-                ("RAM_D2", 0x30000000, 288 * KB, ""),
+                ("RAM_D1", 0x24000000, axi_kb * KB, "AXI SRAM"),
+                *d2,
                 ("RAM_D3", 0x38000000, 0x3800FE00 - 0x38000000, "end: bootloader handoff"),
                 ("ITCMRAM", 0x00000000, 64 * KB, "")]
     shared = cfg["SHARED_RAM_ADDR"]

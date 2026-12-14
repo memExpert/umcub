@@ -87,5 +87,5 @@
 
 ## Not verified since the move to Kconfig
 
-- [ ] **H7 application RAM regions** (`tools/host/umcub/linker.py`): one set of sizes for every H7 part, taken from the
-  H755 / H743, not compared with the datasheets of the others (H742). Only the application's linker fragments use them.
+- [ ] **H7 application RAM regions** (`tools/host/umcub/linker.py`): cross-check the generated regions against the
+  exact-part datasheets for STM32H753, STM32H745, STM32H747 and STM32H757.

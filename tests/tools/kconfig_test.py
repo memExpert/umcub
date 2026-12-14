@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/host"))
-from umcub import kconfig  # noqa: E402
+from umcub import kconfig, linker  # noqa: E402
 from umcub.config import Config  # noqa: E402
 from umcub.errors import UmcubError  # noqa: E402
 
@@ -80,6 +80,26 @@ with tempfile.TemporaryDirectory() as tmp:
     kconfig.savedefconfig(out, out / "saved")
     expect("no board: saved part", "UMCUB_CFG_PART_STM32F411CEUX=y" in (out / "saved").read_text(), True)
     expect("no board: same stamp", json.loads((out / kconfig.STATE).read_text())["stamp"], state["stamp"])
+
+    # H742 has less AXI SRAM and a hole between SRAM1 and SRAM2 (DS12110, Table 7).
+    # The CM7 application uses the top of RAM_D1 for MSP. Flash density does not change the RAM map.
+    h7 = (ROOT / "tests/configs/part/minimal_h7.conf").read_text()
+    for line, axi_end, d2 in [
+        ("H742", 0x24060000, {"RAM_D2": (0x30000000, 0x8000), "RAM_D2_SRAM2": (0x30020000, 0x4000)}),
+        ("H743", 0x24080000, {"RAM_D2": (0x30000000, 0x48000)}),
+    ]:
+        for density in ("G", "I"):
+            part = f"STM32{line}Z{density}TX"
+            frag = fragment(f"{part}.conf", h7.replace("STM32H743ZITX", part).rstrip())
+            out = t / part
+            kconfig.generate("nucleo_h755zi_q", "cm7", [frag], out)
+            ld = linker.memory(Config(out, "cm7"), 0, 0, "cm7")
+            regions = {name: (int(start, 16), int(size, 16)) for name, start, size in re.findall(
+                r"^\s+(\w+)\s+\(xrw\)\s*:\s*ORIGIN = (0x[0-9A-F]+), LENGTH = (0x[0-9A-F]+)", ld, re.M)}
+            expect(f"{part}: application RAM", regions, {
+                "DTCMRAM": (0x20000000, 0x20000), "RAM_D1": (0x24000000, axi_end - 0x24000000),
+                **d2, "RAM_D3": (0x38000000, 0xFE00), "ITCMRAM": (0, 0x10000),
+            })
 
     # edits of .config: kept with the same inputs, told about when changed inputs drop them
     out, frag = t / "edit", fragment("edit.conf", "# one")
