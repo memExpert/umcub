@@ -8,11 +8,6 @@
   matrix (`tests/boards/custom_drivers`) and host test `umcub_host_board`; the Ethernet board driver is verified
   (ENC28J60 on the Black Pill).
 
-## Applications built without CMake
-
-- [ ] **Keil MDK project** (docs/application.md): build the application in the real IDE, sign in a post-build step,
-  and debug the signed image with symbols from the application ELF / AXF.
-
 ## Known limitations / ideas
 
 - [ ] **tinyUSB: update the submodule** once a release contains the fix of the GET requests answered from stack

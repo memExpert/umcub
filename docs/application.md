@@ -215,6 +215,43 @@ after the bootloader handed off to the application. After resuming, `i` reported
 RS485 and `b` returned to recovery. USB CDC reported the new primary image confirmed and the secondary slot
 empty; flash outside the primary slot was unchanged.
 
+### Keil MDK projects
+
+Verified on a Black Pill STM32F411CE with µVision (MDK 5.43a, Arm Compiler 6.24, STM32F4xx DFP 3.1.1): a
+clean rebuild of `examples/blackpill_app` without CMake, post-build signing, signed HEX programming with
+ST-LINK, and a breakpoint in the running application using AXF symbols.
+
+- Create a project for `STM32F411CEUx` with the sources, definitions and include paths above. Use C11 and
+  the `armasm` assembler for ST's Arm-syntax `startup_stm32f411xe.s`. For the Arm C library,
+  the verified project added a project-local `sys/types.h` declaring `off_t` as `int32_t`, and an `errno.h`
+  wrapper that includes the compiler's header (`#include_next <errno.h>`) and defines `ENOENT` as 2 and
+  `EIO` as 5 if missing. The application and umcub sources were unchanged.
+- Place the startup `RESET` section first in IROM1. Use the flash window and RAM limits reported by
+  `umcub image info` and the generated linker fragment; exclude the handoff area from IRAM1.
+- In **Options for Target → User → After Build/Rebuild**, run a script like this from the project directory
+  (put `fromelf` on `PATH` and set `UMCUB_ROOT` and `UMCUB_CONFIG_DIR` to the checkout and configuration):
+
+  ```bat
+  fromelf --i32combined --output=Objects\app.load.hex Objects\app.axf
+  if errorlevel 1 exit /b 1
+  python "%UMCUB_ROOT%\tools\host\umcub" image sign --board "%UMCUB_CONFIG_DIR%" --image 0 --version 1.2.3 --output Objects\app Objects\app.load.hex
+  ```
+
+  `fromelf` preserves the flash load address of initialized RAM data. Some Arm linker AXFs cannot be signed
+  directly because the section's execution address is in RAM but its load bytes are in flash. Verify the signed
+  output and check all HEX addresses against the slot before programming.
+- Use a separate, source-free µVision programming project for the same device: in **Output → Name of
+  Executable**, set the signed HEX filename (including `.hex`), relative to the output directory. In the
+  flash settings select **Erase Sectors**, **Program** and **Verify**, not **Erase Full Chip**. Run **Flash →
+  Download** or `UV4.exe -f <programming-project.uvprojx> -o <flash.log>`. Only download an image signed with
+  a key the installed bootloader trusts.
+- In the application project, disable **Update Target before Debugging** and **Load Application at Startup**.
+  Start an ST-LINK debug session and run `LOAD Objects\app.axf NOCODE` in the Command window. Start from the
+  bootloader's reset entry, not by setting PC to the application. In the verified run, `BS ex_run` stopped in
+  the application with UART initialized and RS485 in receive mode. After resuming, `i` reported the new version
+  over RS485 and `b` returned to recovery. USB CDC confirmed the primary image and reported an empty secondary
+  slot.
+
 **Dual-core H745/H755 with CubeMX dual-core projects.** Each core's project signs its own image. With `SINGLE_BOOT`
 that is `--core cm7 --image 0` for the CM7 and `--core cm4 --image 1` for the CM4. Program the option bytes with
 `tools/hw/h755_option_bytes.py`, not the CubeMX defaults. The bootloader starts the CM4 application first, then jumps
