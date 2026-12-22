@@ -156,15 +156,17 @@ class Serial(Connection):
 
     def recv(self, kind, timeout):
         end = time.monotonic() + timeout
+        partial = self.buf
         polled = False
         while True:
             if self.queues[kind]:
                 return self.queues[kind].popleft()
             left = end - time.monotonic()
             if left <= 0 and polled:
-                if timeout > 0 and self.buf.strip() and kind != KIND_SMP:
-                    self.noise += 1         # a line cut short (its newline lost in a collision)
-                    self.buf = b""
+                # New unterminated bytes may signal a collision during discovery,
+                # but an adapter can deliver the rest of a valid frame in the next poll.
+                if timeout > 0 and kind != KIND_SMP and self.buf != partial and self.buf.strip():
+                    self.noise += 1
                 return None
             self._read(max(0.0, min(left, 0.05)))  # at least once: a poll takes what the OS has
             polled = True

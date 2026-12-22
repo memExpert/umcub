@@ -175,6 +175,8 @@ Nothing in the library prints or exits: errors are exceptions (`UmcubError`: `No
 device's `rc`, `LinkError`, `Cancelled`), progress is a callback, a `threading.Event` cancels. The calls block, so
 a GUI runs them in a worker thread; a serial write that does not finish in 5 s (the device stopped reading) raises
 `serial.io`, so none blocks for good.
+A receive timeout does not end a serial line: if an adapter delivers a frame in several reads, its unfinished
+line can be completed in a later poll. The buffer remains bounded even if a noisy bus never sends a newline.
 
 `tap=` on `connect()`, `discover()` and `open_connection()` (or `umcub.add_tap(conn, tap)`; for a Connection the
 program opened, only `open_connection()` / `add_tap()` - `connect()` and `discover()` refuse it) calls `tap(TapEvent)`

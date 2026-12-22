@@ -18,6 +18,7 @@ import threading
 import time
 import types
 from pathlib import Path
+from unittest.mock import patch
 
 tmp = Path(tempfile.mkdtemp(prefix="umcub_host_lib_"))
 # An "installed" plugin: a dist-info with an entry point, found on sys.path. Set up
@@ -429,6 +430,42 @@ expect("bound_line: overlong garbage dropped", bound_line(b"x" * (LINE_MAX + 1))
 expect("bound_line: the start of a frame after it kept",
        bound_line(b"x" * LINE_MAX + b"\x05\x0bAB") == (b"\x05\x0bAB", True))
 expect("bound_line: a lone 0x05 at the end kept", bound_line(b"x" * LINE_MAX + b"\x05") == (b"\x05", True))
+
+# Serial: Windows CH340 can deliver 0x05 just before the receive deadline and the rest in the next poll.
+# Give the fake port a clock so that the split and timeouts are deterministic on any OS.
+class TimedSerial:
+    data = b""
+    now = timeout = 0.0
+
+    @property
+    def in_waiting(self):
+        return len(self.data)
+
+    def read(self, size):
+        if not self.data:
+            self.now += self.timeout
+        data, self.data = self.data[:size], self.data[size:]
+        return data
+
+
+fake_port = TimedSerial()
+conn = umcub.connection
+with patch.object(conn, "open_serial", return_value=fake_port), \
+     patch.object(conn, "time", types.SimpleNamespace(monotonic=lambda: fake_port.now)):
+    sc = conn.Serial("COM-test")
+    g = link.make_frame(link.T_DATA, 0, link.HOST_ADDR, 1, bytes(24), src=7)
+    wire = b"\x05\x0b" + base64.b64encode(g) + b"\n"
+    for cut in (1, 2, len(wire) - 1):
+        fake_port.data = wire[:cut]
+        noise = sc.noise
+        expect(f"serial: fragment at {cut} bytes is incomplete", sc.recv(umcub.KIND_LINK, 0.1) is None)
+        expect("serial: a possible collision still prompts a discovery retry", sc.noise == noise + 1)
+        noise = sc.noise
+        expect("serial: quiet retry with an unchanged fragment is not new noise",
+               sc.recv(umcub.KIND_LINK, 0.1) is None and sc.noise == noise)
+        fake_port.data = wire[cut:]
+        expect(f"serial: frame split across a positive receive timeout at {cut} bytes",
+               sc.recv(umcub.KIND_LINK, 0.1) == g)
 
 # Serial: a poll without waiting (timeout 0) takes what the OS already has, and keeps a line still arriving.
 if sys.platform.startswith("linux"):
